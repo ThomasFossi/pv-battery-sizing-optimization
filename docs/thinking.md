@@ -1128,3 +1128,111 @@ I recommend calculating the complete PV degradation and energy balance before sp
 Our next milestone: implement the data preparation and monthly segmentation stage first. We will test that it produces exactly 240 months and 175,320 hourly observations before implementing battery degradation or replacement.
 
 That gives us a reliable foundation for the lifetime operator.
+
+---
+
+These results are consistent with the model. More importantly, we can now account for the energy effects of battery degradation and replacement separately.
+
+### 1\. Battery degradation accounting
+
+Your total capacity fade is:
+
+1.795115\\text{ kWh}
+
+This consists of two battery lifetimes:
+
+| Battery             | Operating period | Capacity fade |
+| ------------------- | ---------------- | ------------- |
+| Original battery    | 168 months       | 1.231790 kWh  |
+| Replacement battery | 71 months        | 0.563325 kWh  |
+| Total               |                  | 1.795115 kWh  |
+
+This matches the theoretical degradation calculation:
+
+5(1-0.02)^{14}=3.768210\\text{ kWh}
+
+for the original battery, and:
+
+5(1-0.02)^{71/12}=4.436675\\text{ kWh}
+
+for the replacement battery.
+
+Matches expected degradation
+
+Your stored-energy degradation of 0.381859 kWh is a different quantity. It measures the reduction in energy actually stored inside the battery, not the reduction in its capacity.
+
+### 2\. Replacement accounting
+
+At month 169, the original battery has approximately:
+
+* Capacity: 3.768210 kWh.
+
+* Stored energy: 0.753642 kWh.
+
+* Minimum permitted SOC: 20%.
+
+Therefore, all remaining stored energy is at the minimum SOC.
+
+The transfer calculation correctly produces:
+
+* Transfer to replacement: 0 kWh.
+
+* Residual energy in retired battery: 0.753642 kWh.
+
+* Grid top-up input: 1.052632 kWh.
+
+* Grid top-up charging loss: 0.052632 kWh.
+
+* Energy stored in replacement: 1.0 kWh.
+
+This is physically consistent with your replacement policy.
+
+### 3\. Complete energy balance
+
+We can now reconcile the entire 20-year system.
+
+The external energy entering the system is:
+
+E_{\\text{in}}=E_{\\text{PV}}+E_{\\text{grid}}+E_{\\text{initial battery}}E_{\\text{in}}=59295.933437\\text{ kWh}
+
+Energy leaving the system consists of:
+
+| Energy destination              | kWh           |
+| ------------------------------- | ------------- |
+| Household demand                | 58,440.000000 |
+| Grid exports                    | 12.588667     |
+| Final battery storage           | 1.434762      |
+| Charging losses                 | 431.115584    |
+| Discharging losses              | 409.606292    |
+| Stored-energy degradation       | 0.381859      |
+| Retired battery residual energy | 0.753642      |
+| Replacement grid top-up losses  | 0.052632      |
+| Total                           | 59,295.933437 |
+
+Energy balance reconciled
+
+This is an important milestone. We have accounted for the energy that remains in the retired battery rather than incorrectly treating it as transferred or consumed by the household.
+
+### 4\. What we should do next
+
+Before moving into economics, I recommend one final software-engineering milestone: add automated tests for the full lifetime orchestration.
+
+The tests should cover:
+
+* Correct number of hourly and monthly observations.
+
+* PV degradation across the simulation.
+
+* Battery capacity degradation before and after replacement.
+
+* Battery state carryover between months.
+
+* Replacement occurring exactly once in month 169.
+
+* Replacement transfer and grid top-up accounting.
+
+* Overall energy balance.
+
+We should also preserve the three-month integration test as a regression test.
+
+My recommendation is to implement these tests before starting the NPV model. That way, the economic analysis will be built on a verified simulation engine rather than simply on a successful run.
