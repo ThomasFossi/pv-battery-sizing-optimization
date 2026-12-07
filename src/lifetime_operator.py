@@ -45,6 +45,26 @@ def prepare_lifetime_monthly_data(
     ):
         raise ValueError("Simulation months must be a positive integer.")
 
+
+    # Determine the requested simulation period.
+    start_timestamp = df_pv.index[0]
+
+    end_timestamp = (
+        start_timestamp
+        + pd.DateOffset(months=simulation_months)
+    )
+
+    # Restrict the PV dataset to the requested horizon.
+    df_pv = df_pv.loc[
+        df_pv.index < end_timestamp
+    ].copy()
+
+    if df_pv.empty:
+        raise ValueError(
+            "No PV observations available for the simulation period."
+        )
+
+
     # 1. Generate household demand over the complete timeline.
     df_demand = create_household_demand(
         timestamps=df_pv.index,
@@ -58,7 +78,6 @@ def prepare_lifetime_monthly_data(
     )
 
     # 3. Generate monthly boundaries aligned with the first timestamp.
-    start_timestamp = df_pv.index[0]
 
     month_boundaries = pd.DatetimeIndex(
         [
